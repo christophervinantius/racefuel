@@ -99,7 +99,7 @@
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-3 lg:grid-cols-4 lg:gap-2">
         <div class="flex min-w-0 flex-col gap-1">
         <div class="text-base font-semibold sm:text-lg">Race Time</div>
-        <div class="input-group grid-cols-[1fr_auto] border-2 border-red-700">
+        <div class="input-group field-outline grid-cols-[1fr_auto]">
           <input
             class="ig-input"
             type="number"
@@ -108,7 +108,7 @@
             min={1}
             step={1}
           />
-          <span class="ig-cell shrink-0 whitespace-nowrap bg-red-700 text-sm">minutes</span>
+          <span class="unit-suffix bg-red-700">minutes</span>
         </div>
         <span class="text-sm text-white sm:text-base">
           { shownRaceTimeValue }
@@ -116,14 +116,14 @@
         </div>
         <div class="flex min-w-0 flex-col gap-1">
         <div class="text-base font-semibold sm:text-lg">Average Lap Time</div>
-        <div class="input-group border-2 border-red-700">
+        <div class="input-group field-outline">
           <input
             class="ig-input"
             type="text"
             bind:value={averageLapTime}
             disabled={outputMode === 'averageLapTime'}
             oninput={updateAverageLapTime}
-            placeholder="mm:ss or seconds"
+            placeholder="mm:ss or seconds only"
           />
         </div>
         <span class="text-sm text-white sm:text-base">
@@ -137,7 +137,7 @@
       </div>
       <div class="flex min-w-0 flex-col gap-1">
         <div class="text-base font-semibold sm:text-lg">Fuel Carried</div>
-        <div class="input-group grid-cols-[1fr_auto] border-2 border-red-700">
+        <div class="input-group field-outline grid-cols-[1fr_auto]">
           <input
             class="ig-input"
             type="number"
@@ -146,12 +146,12 @@
             min={0}
             step={0.01}
           />
-          <span class="ig-cell shrink-0 whitespace-nowrap bg-red-700 text-sm">liters</span>
+          <span class="unit-suffix bg-red-700">liters</span>
         </div>
       </div>
       <div class="flex min-w-0 flex-col gap-1">
         <div class="text-base font-semibold sm:text-lg">Fuel per Lap</div>
-        <div class="input-group grid-cols-[1fr_auto] border-2 border-red-700">
+        <div class="input-group field-outline grid-cols-[1fr_auto]">
           <input
             class="ig-input"
             type="number"
@@ -160,7 +160,7 @@
             min={0}
             step={0.01}
           />
-          <span class="ig-cell shrink-0 whitespace-nowrap bg-red-700 text-sm">liters</span>
+          <span class="unit-suffix bg-red-700">liters</span>
         </div>
       </div>
       </div>

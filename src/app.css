@@ -7,3 +7,29 @@
 body {
   font-family: 'Google Sans Variable', sans-serif;
 }
+
+@layer components {
+  /* Red outline around the whole control (input + suffix) without layout border quirks */
+  .input-group.field-outline {
+    border-width: 0;
+    /* Same height as input + unit-suffix fields */
+    @apply min-h-10;
+    /* Inset ring avoids border layout issues; !important wins over Skeleton's default ring */
+    box-shadow: inset 0 0 0 2px var(--color-red-700) !important;
+  }
+
+  /* Inputs do not stretch in grid by default; force full row height */
+  .input-group > .ig-input {
+    @apply h-full min-h-0 box-border;
+  }
+
+  /* Single-input fields (e.g. average lap time) fill the shared min-height */
+  .input-group.field-outline > .ig-input:only-child {
+    @apply min-h-full;
+  }
+
+  /* Match ig-input padding and typography */
+  .unit-suffix {
+    @apply flex shrink-0 items-center justify-center whitespace-nowrap px-3 py-1 text-base leading-normal;
+  }
+}
