@@ -1,0 +1,9 @@
+@import 'tailwindcss';
+
+@import '@skeletonlabs/skeleton'; 
+@import '@skeletonlabs/skeleton-svelte'; 
+@import '@skeletonlabs/skeleton/themes/cerberus';
+
+body {
+  font-family: 'Google Sans Variable', sans-serif;
+}
