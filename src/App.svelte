@@ -7,34 +7,68 @@
   let shownRaceTimeValue: string = $state('')
   let averageLapTime: number | null = $state(null)
   let shownAverageLapTime: string = $state('')
-  let outputMode: string = $state('raceTime')
+  let outputMode: string = $state('fuelCarried')
+  let calculationMode: string = $state('normal')
   let estimatedLaps: number = $state(0)
 
-  let parseInput = (value: number | string) => {
+  let parseInput = (value: number | string | null) => {
     if (!value) return 0
 
-    if (typeof value === 'number') return parseInt(value) || 0
+    if (typeof value === 'number') return parseFloat(String(value)) || 0
 
     if (value.includes(':')) {
         let [minutes, seconds] = value.split(':').map(Number)
         return (minutes * 60) + seconds
     } else {
-        return parseInt(value) || 0
+        return parseFloat(value) || 0
     }
+  }
+
+  let roundByMode = (value: number) => {
+    if (calculationMode === 'conservative') return Math.ceil(value)
+    if (calculationMode === 'aggressive') return Math.floor(value)
+    return Math.round(value * 100) / 100
+  }
+
+  let roundLaps = (value: number) => {
+    return Math.round(value * 100) / 100
   }
 
   let formatMinutesToTime = (minutes: number) => {
     if (!minutes) return '0 minutes'
-    let hours = Math.floor(minutes / 60)
-    let mins = minutes % 60
-    return `${hours === 0 ? "" : hours} ${hours === 0 ? "" : hours === 1 ? "hour" : "hours"} ${mins === 0 ? "" : mins} ${mins === 0 ? "" : mins === 1 ? "minute" : "minutes"}`
+    const totalSeconds = Number(((minutes * 60) + Number.EPSILON).toFixed(2))
+    let hours = Math.floor(totalSeconds / 3600)
+    let remainingSeconds = totalSeconds - (hours * 3600)
+    let mins = Math.floor(remainingSeconds / 60)
+    let secs = Number((remainingSeconds - (mins * 60)).toFixed(2))
+
+    if (secs >= 60) {
+      mins += 1
+      secs = 0
+    }
+    if (mins >= 60) {
+      hours += 1
+      mins = 0
+    }
+
+    return `${hours === 0 ? "" : hours} ${hours === 0 ? "" : hours === 1 ? "hour" : "hours"} ${mins === 0 ? "" : mins} ${mins === 0 ? "" : mins === 1 ? "minute" : "minutes"} ${secs === 0 ? "" : secs} ${secs === 0 ? "" : secs === 1 ? "second" : "seconds"}`
   }
 
   let formatSecondsToTime = (seconds: number) => {
     if (!seconds) return '0 seconds'
     let mins = Math.floor(seconds / 60)
-    let secs = seconds % 60
+    let secs = Number(((seconds - mins * 60) + Number.EPSILON).toFixed(2))
+    if (secs >= 60) {
+      mins += 1
+      secs = 0
+    }
     return `${mins === 0 ? "" : mins} ${mins === 0 ? "" : mins === 1 ? "minute" : "minutes"} ${secs === 0 ? "" : secs} ${secs === 0 ? "" : secs === 1 ? "second" : "seconds"}`
+  }
+
+  let formatSecondsOnly = (seconds: number) => {
+    if (!seconds) return '0 seconds'
+    const normalizedSeconds = Number((seconds + Number.EPSILON).toFixed(2))
+    return `${normalizedSeconds} seconds`
   }
 
   let raceTimeSeconds = $derived(raceTimeValue * 60)
@@ -49,36 +83,36 @@
       if(outputMode !== 'raceTime') return
       if(fuelCarried <= 0 || fuelPerLap <= 0 || averageLapTimeSeconds <= 0) return
       
-      const minutes = Math.floor((fuelCarried / fuelPerLap) * averageLapTimeSeconds / 60)
+      const minutes = roundByMode((fuelCarried / fuelPerLap) * averageLapTimeSeconds / 60)
       raceTimeValue = minutes
       shownRaceTimeValue = formatMinutesToTime(minutes)
-      estimatedLaps = Math.floor(raceTimeSeconds / averageLapTimeSeconds)
+      estimatedLaps = roundLaps(raceTimeSeconds / averageLapTimeSeconds)
   })
 
   $effect(() => {
       if(outputMode !== 'averageLapTime') return
       if(fuelPerLap <= 0 || raceTimeSeconds <= 0 || fuelCarried <= 0) return
       
-      const seconds = Math.ceil(raceTimeSeconds / (fuelCarried / fuelPerLap))
+      const seconds = roundByMode(raceTimeSeconds / (fuelCarried / fuelPerLap))
       averageLapTime = seconds
       shownAverageLapTime = formatSecondsToTime(seconds)
-      estimatedLaps = Math.floor(raceTimeSeconds / seconds)
+      estimatedLaps = roundLaps(raceTimeSeconds / seconds)
   })
 
   $effect(() => {
       if(outputMode !== 'fuelPerLap') return
       if(fuelCarried <= 0 || raceTimeSeconds <= 0 || averageLapTimeSeconds <= 0) return
       
-      fuelPerLap = parseFloat(((fuelCarried / raceTimeSeconds) * averageLapTimeSeconds).toFixed(2))
-      estimatedLaps = Math.floor(raceTimeSeconds / averageLapTimeSeconds)
+      fuelPerLap = roundByMode((fuelCarried / raceTimeSeconds) * averageLapTimeSeconds)
+      estimatedLaps = roundLaps(raceTimeSeconds / averageLapTimeSeconds)
   })
 
   $effect(() => {
       if(outputMode !== 'fuelCarried') return
       if(fuelPerLap <= 0 || raceTimeSeconds <= 0 || averageLapTimeSeconds <= 0) return
       
-      fuelCarried = parseFloat(((fuelPerLap * raceTimeSeconds) / averageLapTimeSeconds).toFixed(2))
-      estimatedLaps = Math.floor(raceTimeSeconds / averageLapTimeSeconds)
+      fuelCarried = roundByMode((fuelPerLap * raceTimeSeconds) / averageLapTimeSeconds)
+      estimatedLaps = roundLaps(raceTimeSeconds / averageLapTimeSeconds)
   })
 
 </script>
@@ -96,6 +130,14 @@
           <button type="button" class={'btn w-full text-sm md:w-auto md:text-base ' + (outputMode === 'fuelPerLap' ? 'bg-red-700' : 'bg-red-300 text-black')} onclick={() => { outputMode = 'fuelPerLap' }}>Fuel per Lap</button>
         </div>
       </div>
+      <div class="flex w-full flex-col items-stretch gap-2 sm:items-start">
+        <div class="text-base font-semibold sm:text-lg">Select Calculation Mode</div>
+        <div class="grid w-full grid-cols-3 gap-2 md:inline-flex md:w-auto md:btn-group md:p-0">
+          <button type="button" class={'btn w-full text-sm md:w-auto md:text-base ' + (calculationMode === 'conservative' ? 'bg-red-700' : 'bg-red-300 text-black')} onclick={() => { calculationMode = 'conservative' }}>Conservative</button>
+          <button type="button" class={'btn w-full text-sm md:w-auto md:text-base ' + (calculationMode === 'normal' ? 'bg-red-700' : 'bg-red-300 text-black')} onclick={() => { calculationMode = 'normal' }}>Normal</button>
+          <button type="button" class={'btn w-full text-sm md:w-auto md:text-base ' + (calculationMode === 'aggressive' ? 'bg-red-700' : 'bg-red-300 text-black')} onclick={() => { calculationMode = 'aggressive' }}>Aggressive</button>
+        </div>
+      </div>
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-3 lg:grid-cols-4 lg:gap-2">
         <div class="flex min-w-0 flex-col gap-1">
         <div class="text-base font-semibold sm:text-lg">Race Time</div>
@@ -106,13 +148,16 @@
             bind:value={raceTimeValue}
             disabled={outputMode === 'raceTime'}
             min={1}
-            step={1}
+            step="any"
           />
           <span class="unit-suffix bg-red-700">minutes</span>
         </div>
         <span class="text-sm text-white sm:text-base">
           { shownRaceTimeValue }
         </span>
+        <!-- <span class="text-sm text-white sm:text-base">
+          { raceTimeSeconds !== 0 ? formatSecondsOnly(raceTimeSeconds) : "" }
+        </span> -->
         </div>
         <div class="flex min-w-0 flex-col gap-1">
         <div class="text-base font-semibold sm:text-lg">Average Lap Time</div>
@@ -129,6 +174,9 @@
         <span class="text-sm text-white sm:text-base">
           { shownAverageLapTime }
         </span>
+        <!-- <span class="text-sm text-white sm:text-base">
+          { averageLapTimeSeconds !== 0 ? formatSecondsOnly(averageLapTimeSeconds) : "" }
+        </span> -->
         {#if estimatedLaps > 0}
           <span class="text-sm text-white sm:text-base">
             Estimated total of { estimatedLaps } laps
